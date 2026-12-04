@@ -1,8 +1,9 @@
 import numpy as np
 
-A = np.array([3, 4])
-B = np.array([6, 8])
-
+# A = np.array([3, 4])
+# B = np.array([6, 8])
+A = np.array([1, 0])
+B = np.array([1, 1])
 
 dot_product = np.dot(A, B)
 # dot product = 3*6 + 4*8 = 18 + 32 = 50
