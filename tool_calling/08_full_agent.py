@@ -66,10 +66,13 @@ CREATE TABLE IF NOT EXISTS demand (
 #     ("SKU-010",150,20.0),
 # ])
 conn.commit()
+conn.close()
 
 # ? is the placeholder for value of sku_id
 def fetch_sku(sku_id: str) -> dict | None:
-    row = cur.execute("""
+    conn = sqlite3.connect("inventory.db")
+    conn.row_factory = sqlite3.Row
+    row = conn.cursor().execute("""
         SELECT i.sku_id, i.sku_name, i.category,
                i.current_stock, i.service_level,
                l.lead_time_days, l.supplier_name,
@@ -79,12 +82,16 @@ def fetch_sku(sku_id: str) -> dict | None:
         JOIN demand d ON d.sku_id = i.sku_id
         WHERE UPPER(i.sku_id) = UPPER(?)
     """, (sku_id,)).fetchone()
+    conn.close()
     return dict(row) if row else None
 
+
 def list_skus() -> list[dict]:
-    return [dict(r) for r in cur.execute(
-        "SELECT sku_id, sku_name, category, current_stock FROM inventory ORDER BY sku_id"
-    ).fetchall()]
+    conn = sqlite3.connect("inventory.db")
+    conn.row_factory = sqlite3.Row
+    row = conn.cursor().execute("SELECT sku_id, sku_name, category, current_stock FROM inventory ORDER BY sku_id").fetchall()
+    conn.close()
+    return [dict(r) for r in row]
 
 # =============================================================================
 # 2. RAG Knowledge Base
@@ -251,6 +258,10 @@ demo = gr.ChatInterface(
 
 if __name__ == "__main__":
     print("Starting Inventory Planning Agent...")
+    conn = sqlite3.connect("inventory.db")
+    conn.row_factory = sqlite3.Row
+    cur = conn.cursor()
     print(f"  {len(list_skus())} SKUs in DB")
     print(f"  {col.count()} documents in ChromaDB")
-    demo.launch(debug=True)
+    conn.close()
+    demo.launch(debug=True, share=True)
